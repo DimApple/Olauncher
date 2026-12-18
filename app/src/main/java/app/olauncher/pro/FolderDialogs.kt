@@ -107,6 +107,10 @@ internal fun showProDialog(
         if (dismissOnAction) dialog.dismiss()
     }
     dialog.showRespectingStatusBar()
+    dialog.window?.clearFlags(
+        android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+            android.view.WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM
+    )
     return dialog
 }
 

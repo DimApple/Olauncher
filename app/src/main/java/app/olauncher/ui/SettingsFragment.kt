@@ -85,6 +85,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         deviceManager = requireContext().getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
         componentName = ComponentName(requireContext(), DeviceAdmin::class.java)
         checkAdminPermission()
+        if (viewModel.appList.value.isNullOrEmpty()) viewModel.getAppList()
 
         binding.homeAppsNum.text = prefs.homeAppsNum.toString()
         populateProMessage()
@@ -135,6 +136,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             R.id.proFolders -> {
                 val apps = viewModel.appList.value.orEmpty().filterIsInstance<app.olauncher.data.AppModel.App>()
                 showFolderManagerDialog(requireContext(), prefs, apps) {
+                    binding.homeAppsNum.text = prefs.homeAppsNum.toString()
                     populateProSettings()
                     viewModel.refreshHome(true)
                 }

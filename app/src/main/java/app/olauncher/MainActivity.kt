@@ -415,6 +415,15 @@ class MainActivity : AppCompatActivity() {
                 if (resultCode == Activity.RESULT_OK)
                     resetLauncherViaFakeActivity()
             }
+
+            Constants.REQUEST_CODE_CONFIGURE_WIDGET -> {
+                viewModel.suppressBackToHome = false
+                val widgetId = data?.getIntExtra(
+                    android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID,
+                    android.appwidget.AppWidgetManager.INVALID_APPWIDGET_ID
+                ) ?: android.appwidget.AppWidgetManager.INVALID_APPWIDGET_ID
+                viewModel.widgetConfigureResult.postValue(resultCode to widgetId)
+            }
         }
     }
 }

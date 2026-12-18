@@ -679,17 +679,22 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             }
             GestureAction.APP_DRAWER -> showAppList(Constants.FLAG_LAUNCH_APP)
             GestureAction.NOTIFICATIONS -> expandNotificationDrawer(requireContext())
-            GestureAction.LOCK -> triggerLock()
+            GestureAction.LOCK -> triggerLock(requireLockModeFlag = false)
             GestureAction.NONE -> Unit
         }
     }
 
-    private fun triggerLock() {
-        if (!prefs.lockModeOn) return
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P)
+    private fun triggerLock(requireLockModeFlag: Boolean) {
+        if (requireLockModeFlag && !prefs.lockModeOn) return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            if (!requireLockModeFlag && !app.olauncher.helper.isAccessServiceEnabled(requireContext())) {
+                requireContext().showToast(getString(R.string.please_turn_on_double_tap_to_unlock), Toast.LENGTH_LONG)
+                return
+            }
             binding.lock.performClick()
-        else
+        } else {
             lockPhone()
+        }
     }
 
     private fun openSwipeRightApp() {
@@ -876,7 +881,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             override fun onDoubleClick() {
                 super.onDoubleClick()
                 handleGesture(proPrefs.doubleTapAction, ProPrefs.DOUBLE_TAP_ACTION) {
-                    triggerLock()
+                    triggerLock(requireLockModeFlag = true)
                 }
             }
 

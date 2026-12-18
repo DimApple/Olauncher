@@ -69,6 +69,8 @@
     <string name="pro_widgets_smaller">−</string>
     <string name="pro_widgets_larger">+</string>
     <string name="pro_widgets_summary_count">%d added</string>
+    <string name="pro_widgets_pick_title">Choose a widget</string>
+    <string name="pro_widgets_none_available">No widgets found on this device</string>
 
     <!-- Folders -->
     <string name="pro_folders">Folders</string>

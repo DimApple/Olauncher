@@ -3,6 +3,7 @@ package app.olauncher.pro
 import android.app.Activity
 import android.appwidget.AppWidgetHost
 import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProviderInfo
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.os.Bundle
@@ -19,6 +20,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.navigation.fragment.findNavController
 import app.olauncher.MainViewModel
 import app.olauncher.R
+import app.olauncher.data.Constants
 import app.olauncher.databinding.FragmentWidgetsBinding
 import app.olauncher.helper.getColorFromAttr
 import app.olauncher.helper.showToast
@@ -26,7 +28,7 @@ import app.olauncher.ui.BaseFragment
 
 /**
  * Hosts user-selected Android home screen widgets via [AppWidgetHost].
- * Supports adding, configuring, reordering, resizing and removing widgets.
+ * Supports adding (with in-app picker + bind + configure), reordering, resizing and removing widgets.
  */
 class WidgetsFragment : BaseFragment() {
 
@@ -41,34 +43,18 @@ class WidgetsFragment : BaseFragment() {
     private var editMode = false
     private var pendingWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
 
-    private val pickWidgetLauncher =
-        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-            viewModel.suppressBackToHome = false
-            val data = result.data
-            val widgetId = data?.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, pendingWidgetId)
-                ?: pendingWidgetId
-            if (result.resultCode == Activity.RESULT_OK && widgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
-                val info = appWidgetManager.getAppWidgetInfo(widgetId)
-                if (info == null) {
-                    safeDeleteWidgetId(widgetId)
-                } else if (info.configure != null) {
-                    launchConfigure(widgetId, info.configure)
-                } else {
-                    saveWidgetId(widgetId)
-                }
-            } else if (widgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
-                safeDeleteWidgetId(widgetId)
-            }
-            pendingWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
-        }
-
-    private val configureWidgetLauncher =
+    private val bindWidgetLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
             viewModel.suppressBackToHome = false
             val widgetId = result.data?.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, pendingWidgetId)
                 ?: pendingWidgetId
             if (result.resultCode == Activity.RESULT_OK && widgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
-                saveWidgetId(widgetId)
+                val info = appWidgetManager.getAppWidgetInfo(widgetId)
+                if (info == null) {
+                    safeDeleteWidgetId(widgetId)
+                } else {
+                    finishOrConfigureWidget(widgetId, info)
+                }
             } else if (widgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
                 safeDeleteWidgetId(widgetId)
             }
@@ -95,11 +81,21 @@ class WidgetsFragment : BaseFragment() {
         ProFonts.apply(requireContext(), binding.widgetsTitle, binding.widgetsEditBtn, binding.widgetsAddBtn, binding.widgetsEmpty)
 
         binding.widgetsClose.setOnClickListener { findNavController().popBackStack() }
-        binding.widgetsAddBtn.setOnClickListener { startWidgetPick() }
+        binding.widgetsAddBtn.setOnClickListener { showWidgetPicker() }
         binding.widgetsEditBtn.setOnClickListener {
             editMode = !editMode
             binding.widgetsEditBtn.setText(if (editMode) R.string.pro_done else R.string.pro_edit)
             renderWidgets()
+        }
+
+        viewModel.widgetConfigureResult.observe(viewLifecycleOwner) { (resultCode, returnedId) ->
+            val widgetId = if (returnedId != AppWidgetManager.INVALID_APPWIDGET_ID) returnedId else pendingWidgetId
+            if (resultCode == Activity.RESULT_OK && widgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
+                saveWidgetId(widgetId)
+            } else if (widgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
+                safeDeleteWidgetId(widgetId)
+            }
+            pendingWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
         }
 
         renderWidgets()
@@ -121,42 +117,97 @@ class WidgetsFragment : BaseFragment() {
         _binding = null
     }
 
-    private fun startWidgetPick() {
-        val id = runCatching { appWidgetHost.allocateAppWidgetId() }
+    private fun showWidgetPicker() {
+        val ctx = requireContext()
+        val pm = ctx.packageManager
+        val providers = runCatching { appWidgetManager.installedProviders }.getOrDefault(emptyList())
+        if (providers.isEmpty()) {
+            ctx.showToast(getString(R.string.pro_widgets_none_available))
+            return
+        }
+        val labeled = providers.mapNotNull { info ->
+            val providerPkg = info.provider?.packageName ?: return@mapNotNull null
+            val appLabel = runCatching {
+                pm.getApplicationLabel(pm.getApplicationInfo(providerPkg, 0)).toString()
+            }.getOrDefault(providerPkg)
+            val widgetLabel = runCatching { info.loadLabel(pm) }.getOrDefault(providerPkg)
+            Triple(info, appLabel, widgetLabel)
+        }.sortedWith(compareBy({ it.second.lowercase() }, { it.third.lowercase() }))
+
+        showProDialog(
+            context = ctx,
+            title = getString(R.string.pro_widgets_pick_title),
+            actionText = getString(R.string.pro_cancel),
+        ) { container, dialog ->
+            labeled.forEach { (info, appLabel, widgetLabel) ->
+                val title = if (widgetLabel.equals(appLabel, ignoreCase = true)) {
+                    appLabel
+                } else {
+                    "$appLabel — $widgetLabel"
+                }
+                container.addView(dialogRow(container.context, title) {
+                    dialog.dismiss()
+                    bindOrRequestWidget(info)
+                })
+            }
+        }
+    }
+
+    private fun bindOrRequestWidget(info: AppWidgetProviderInfo) {
+        val widgetId = runCatching { appWidgetHost.allocateAppWidgetId() }
             .getOrDefault(AppWidgetManager.INVALID_APPWIDGET_ID)
-        if (id == AppWidgetManager.INVALID_APPWIDGET_ID) {
+        if (widgetId == AppWidgetManager.INVALID_APPWIDGET_ID) {
             requireContext().showToast(getString(R.string.pro_widgets_add_failed))
             return
         }
-        pendingWidgetId = id
-        val pickIntent = Intent(AppWidgetManager.ACTION_APPWIDGET_PICK).apply {
-            putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+        val bound = runCatching {
+            appWidgetManager.bindAppWidgetIdIfAllowed(widgetId, info.profile, info.provider, null)
+        }.getOrDefault(false)
+
+        if (bound) {
+            finishOrConfigureWidget(widgetId, info)
+            return
+        }
+
+        pendingWidgetId = widgetId
+        val bindIntent = Intent(AppWidgetManager.ACTION_APPWIDGET_BIND).apply {
+            putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
+            putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER, info.provider)
+            putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER_PROFILE, info.profile)
         }
         viewModel.suppressBackToHome = true
         try {
-            pickWidgetLauncher.launch(pickIntent)
+            bindWidgetLauncher.launch(bindIntent)
         } catch (_: Exception) {
             viewModel.suppressBackToHome = false
-            safeDeleteWidgetId(id)
+            safeDeleteWidgetId(widgetId)
             pendingWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
             requireContext().showToast(getString(R.string.pro_widgets_add_failed))
         }
     }
 
-    private fun launchConfigure(widgetId: Int, configure: android.content.ComponentName) {
-        pendingWidgetId = widgetId
-        val intent = Intent(AppWidgetManager.ACTION_APPWIDGET_CONFIGURE).apply {
-            component = configure
-            putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
-        }
-        viewModel.suppressBackToHome = true
-        try {
-            configureWidgetLauncher.launch(intent)
-        } catch (_: ActivityNotFoundException) {
-            viewModel.suppressBackToHome = false
-            saveWidgetId(widgetId)
-        } catch (_: SecurityException) {
-            viewModel.suppressBackToHome = false
+    private fun finishOrConfigureWidget(widgetId: Int, info: AppWidgetProviderInfo) {
+        if (info.configure != null) {
+            pendingWidgetId = widgetId
+            viewModel.suppressBackToHome = true
+            try {
+                appWidgetHost.startAppWidgetConfigureActivityForResult(
+                    requireActivity(),
+                    widgetId,
+                    0,
+                    Constants.REQUEST_CODE_CONFIGURE_WIDGET,
+                    null,
+                )
+            } catch (_: ActivityNotFoundException) {
+                viewModel.suppressBackToHome = false
+                pendingWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
+                saveWidgetId(widgetId)
+            } catch (_: SecurityException) {
+                viewModel.suppressBackToHome = false
+                pendingWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
+                saveWidgetId(widgetId)
+            }
+        } else {
             saveWidgetId(widgetId)
         }
     }
