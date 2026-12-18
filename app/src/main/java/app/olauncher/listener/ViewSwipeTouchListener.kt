@@ -17,13 +17,50 @@ import kotlin.math.abs
 
 internal open class ViewSwipeTouchListener(c: Context?, v: View) : OnTouchListener {
     private var longPressOn = false
+    private var twoFingerActive = false
+    private var twoFingerHandled = false
+    private var twoFingerStartY = 0f
     private val gestureDetector: GestureDetector
 
     override fun onTouch(view: View, motionEvent: MotionEvent): Boolean {
-        when (motionEvent.action) {
+        when (motionEvent.actionMasked) {
             MotionEvent.ACTION_DOWN -> view.isPressed = true
-            MotionEvent.ACTION_UP -> view.isPressed = false
+            MotionEvent.ACTION_POINTER_DOWN -> {
+                view.isPressed = false
+                if (motionEvent.pointerCount == 2) {
+                    longPressOn = false
+                    twoFingerActive = true
+                    twoFingerHandled = false
+                    twoFingerStartY = (motionEvent.getY(0) + motionEvent.getY(1)) / 2f
+                    return true
+                }
+            }
+
+            MotionEvent.ACTION_MOVE -> {
+                if (twoFingerActive && motionEvent.pointerCount >= 2) {
+                    if (!twoFingerHandled) {
+                        val currentY = (motionEvent.getY(0) + motionEvent.getY(1)) / 2f
+                        val dy = currentY - twoFingerStartY
+                        if (abs(dy) > TWO_FINGER_THRESHOLD) {
+                            twoFingerHandled = true
+                            if (dy < 0) onTwoFingerSwipeUp() else onTwoFingerSwipeDown()
+                        }
+                    }
+                    return true
+                }
+            }
+
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                view.isPressed = false
+                longPressOn = false
+                if (twoFingerActive) {
+                    twoFingerActive = false
+                    twoFingerHandled = false
+                    return true
+                }
+            }
         }
+        if (twoFingerActive) return true
         return gestureDetector.onTouchEvent(motionEvent)
     }
 
@@ -86,11 +123,17 @@ internal open class ViewSwipeTouchListener(c: Context?, v: View) : OnTouchListen
     open fun onSwipeLeft() {}
     open fun onSwipeUp() {}
     open fun onSwipeDown() {}
+    open fun onTwoFingerSwipeUp() {}
+    open fun onTwoFingerSwipeDown() {}
     open fun onLongClick(view: View) {}
-    private fun onDoubleClick() {}
+    open fun onDoubleClick() {}
     open fun onClick(view: View) {}
 
     init {
         gestureDetector = GestureDetector(c, GestureListener(v))
+    }
+
+    companion object {
+        private const val TWO_FINGER_THRESHOLD = 120f
     }
 }

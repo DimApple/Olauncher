@@ -62,6 +62,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     // Suppress backToHomeScreen during Private Space lock/unlock auth
     var isPrivateSpaceToggling = false
+    // Suppress backToHomeScreen while widget picker/configure activity is open
+    var suppressBackToHome = false
 
     val showDialog = SingleLiveEvent<String>()
     val checkForMessages = SingleLiveEvent<Unit?>()
@@ -384,6 +386,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 else -> ComponentName(packageName, activityInfo[activityInfo.size - 1].name)
             }.also { prefs.updateAppActivityClassName(packageName, it.className) }
         }
+
+        // Pro: show the Interrupt screen for apps marked as distracting
+        if (app.olauncher.pro.InterruptActivity.interceptIfNeeded(appContext, component, userHandle)) return
 
         try {
             launcher.startMainActivity(component, userHandle, null, null)

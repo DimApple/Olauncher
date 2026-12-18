@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="pro_features">Pro features</string>
+    <string name="pro_open">Open</string>
+    <string name="pro_save">Save</string>
+    <string name="pro_cancel">Cancel</string>
+    <string name="pro_done">Done</string>
+    <string name="pro_edit">Edit</string>
+    <string name="pro_add">Add</string>
+    <string name="pro_delete">Delete</string>
+    <string name="pro_rename">Rename</string>
+    <string name="pro_manage">Manage</string>
+    <string name="pro_search">Search</string>
+
+    <!-- Interrupt apps -->
+    <string name="pro_interrupt">Interrupt apps</string>
+    <string name="pro_interrupt_title">Take a breath</string>
+    <string name="pro_interrupt_subtitle">About to open %s</string>
+    <string name="pro_interrupt_reason_hint">Why are you opening this? (optional)</string>
+    <string name="pro_interrupt_open_anyway">Open anyway</string>
+    <string name="pro_interrupt_go_back">Go back</string>
+    <string name="pro_interrupt_enable">Enable interrupt</string>
+    <string name="pro_interrupt_disable">Disable interrupt</string>
+    <string name="pro_interrupt_choose_apps">Select distracting apps (%d)</string>
+    <string name="pro_interrupt_countdown">Countdown: %ds</string>
+    <string name="pro_interrupt_ask_reason_on">Reason prompt: On</string>
+    <string name="pro_interrupt_ask_reason_off">Reason prompt: Off</string>
+    <string name="pro_interrupt_summary_count">%d apps</string>
+    <plurals name="pro_interrupt_count">
+        <item quantity="one">Opened %d time today</item>
+        <item quantity="other">Opened %d times today</item>
+    </plurals>
+
+    <!-- Notes & tasks -->
+    <string name="pro_notes">Notes &amp; tasks</string>
+    <string name="pro_notes_tab_tasks">Tasks</string>
+    <string name="pro_notes_tab_notes">Notes</string>
+    <string name="pro_notes_add_task_hint">Add a task…</string>
+    <string name="pro_notes_clear_done">Clear done</string>
+    <string name="pro_notes_empty_tasks">No tasks yet</string>
+    <string name="pro_notes_hint">Write a note…</string>
+    <string name="pro_notes_summary_count">%d open</string>
+
+    <!-- Weather -->
+    <string name="pro_weather">Weather</string>
+    <string name="pro_weather_city_hint">City name (e.g. Seattle)</string>
+    <string name="pro_weather_no_city">No city selected</string>
+    <string name="pro_weather_searching">Searching…</string>
+    <string name="pro_weather_not_found">City not found</string>
+    <string name="pro_weather_search_error">Could not search right now</string>
+    <string name="pro_weather_pick_city">Choose a city</string>
+    <string name="pro_weather_unit_c">Unit: °C</string>
+    <string name="pro_weather_unit_f">Unit: °F</string>
+    <string name="pro_weather_enable">Enable weather</string>
+    <string name="pro_weather_disable">Disable weather</string>
+    <string name="pro_weather_city_set">City set to %s</string>
+    <string name="pro_weather_refreshing">Updating weather…</string>
+
+    <!-- Widgets -->
+    <string name="pro_widgets">Widgets</string>
+    <string name="pro_widgets_empty">No widgets yet.\nTap + Add to place a widget here.</string>
+    <string name="pro_widgets_add">+ Add</string>
+    <string name="pro_widgets_added">Widget added</string>
+    <string name="pro_widgets_add_failed">Could not add widget</string>
+    <string name="pro_widgets_removed">Widget removed</string>
+    <string name="pro_widgets_height_dp">%ddp</string>
+    <string name="pro_widgets_move_up">↑</string>
+    <string name="pro_widgets_move_down">↓</string>
+    <string name="pro_widgets_smaller">−</string>
+    <string name="pro_widgets_larger">+</string>
+    <string name="pro_widgets_summary_count">%d added</string>
+
+    <!-- Folders -->
+    <string name="pro_folders">Folders</string>
+    <string name="pro_folders_new">+ New folder</string>
+    <string name="pro_folders_name_hint">Folder name</string>
+    <string name="pro_folders_empty">No apps in this folder yet. Tap Edit to add apps.</string>
+    <string name="pro_folders_select_apps">Select apps</string>
+    <string name="pro_folders_place_home">Place on Home screen</string>
+    <string name="pro_folders_choose_slot">Choose Home slot</string>
+    <string name="pro_folders_slot_label">Slot %d</string>
+    <string name="pro_folders_placed">Placed %1$s in slot %2$d</string>
+    <string name="pro_folders_deleted">Folder deleted</string>
+    <string name="pro_folder_pick">Folder</string>
+    <string name="pro_folder_slot_edit">Edit folder</string>
+    <string name="pro_folder_slot_choose_app">Choose app</string>
+    <string name="pro_folder_slot_choose_folder">Choose folder</string>
+    <string name="pro_folder_slot_clear">Clear slot</string>
+    <string name="pro_folders_summary_count">%d folders</string>
+
+    <!-- Fonts -->
+    <string name="pro_font">Custom font</string>
+
+    <!-- Icons -->
+    <string name="pro_icons">App icons</string>
+    <string name="pro_icons_off">Off</string>
+    <string name="pro_icons_mono">Monochrome</string>
+    <string name="pro_icons_color">Color</string>
+
+    <!-- Short video blocker -->
+    <string name="pro_block_shorts">Block short videos</string>
+    <string name="pro_short_video_blocked">Short video blocked</string>
+    <string name="pro_block_shorts_disclosure">Block short videos uses the same optional Accessibility Service to detect YouTube Shorts and Instagram Reels and press Back. No data is collected or sent anywhere.</string>
+
+    <!-- Gestures -->
+    <string name="pro_gestures">More gestures</string>
+    <string name="pro_gesture_swipe_left">Swipe left</string>
+    <string name="pro_gesture_swipe_right">Swipe right</string>
+    <string name="pro_gesture_swipe_up">Swipe up</string>
+    <string name="pro_gesture_swipe_down">Swipe down</string>
+    <string name="pro_gesture_double_tap">Double tap</string>
+    <string name="pro_gesture_two_finger_up">Two-finger swipe up</string>
+    <string name="pro_gesture_two_finger_down">Two-finger swipe down</string>
+    <string name="pro_gesture_clock_tap">Clock tap</string>
+    <string name="pro_gesture_date_tap">Date tap</string>
+    <string name="pro_gesture_action_default">Default</string>
+    <string name="pro_gesture_action_app">Open app…</string>
+    <string name="pro_gesture_action_notes">Notes &amp; tasks</string>
+    <string name="pro_gesture_action_widgets">Widgets</string>
+    <string name="pro_gesture_action_app_drawer">App drawer</string>
+    <string name="pro_gesture_action_notifications">Notifications</string>
+    <string name="pro_gesture_action_lock">Lock screen</string>
+    <string name="pro_gesture_action_none">None</string>
+    <string name="pro_gestures_custom_count">%d custom</string>
+    <string name="pro_gestures_pick_app">Choose app</string>
+</resources>

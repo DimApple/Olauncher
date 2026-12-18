@@ -240,6 +240,13 @@ class AppDrawerAdapter(
                 if (appModel.isNew) append(" ✦")
             }
             appTitle.gravity = appLabelGravity
+            app.olauncher.pro.ProIcons.bind(
+                appTitle,
+                appModel.appPackage,
+                (appModel as? AppModel.App)?.activityClassName,
+                appModel.user,
+            )
+            app.olauncher.pro.ProFonts.apply(root.context, appTitle)
             otherProfileIndicator.isVisible = appModel.user != myUserHandle
 
             appTitle.setOnClickListener { clickListener(appModel) }

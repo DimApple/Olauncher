@@ -1,15 +1,20 @@
 package app.olauncher.helper
 
+import android.appwidget.AppWidgetHost
+import android.appwidget.AppWidgetManager
 import android.content.pm.LauncherApps
+import android.os.Build
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
 import app.olauncher.R
+import app.olauncher.pro.ProPrefs
+import app.olauncher.pro.WidgetsFragment
 
 class PinItemActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        
+
         window.setBackgroundDrawable(null)
 
         val launcherApps = getSystemService(LauncherApps::class.java)
@@ -29,7 +34,7 @@ class PinItemActivity : AppCompatActivity() {
                 handleShortcutRequest(pinItemRequest)
 
             LauncherApps.PinItemRequest.REQUEST_TYPE_APPWIDGET ->
-                showToast(R.string.widgets_not_supported)
+                handleWidgetRequest(pinItemRequest)
 
             else -> showToast(R.string.pin_action_not_supported)
         }
@@ -46,6 +51,36 @@ class PinItemActivity : AppCompatActivity() {
             showToast(message)
         } else {
             showToast(R.string.invalid_shortcut)
+        }
+    }
+
+    private fun handleWidgetRequest(pinItemRequest: LauncherApps.PinItemRequest) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            showToast(R.string.widgets_not_supported)
+            return
+        }
+        val host = AppWidgetHost(applicationContext, WidgetsFragment.HOST_ID)
+        val widgetId = runCatching { host.allocateAppWidgetId() }
+            .getOrDefault(AppWidgetManager.INVALID_APPWIDGET_ID)
+        if (widgetId == AppWidgetManager.INVALID_APPWIDGET_ID) {
+            showToast(R.string.pro_widgets_add_failed)
+            return
+        }
+        val extras = Bundle().apply {
+            putInt(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
+        }
+        val accepted = runCatching { pinItemRequest.accept(extras) }.getOrDefault(false)
+        if (accepted) {
+            val proPrefs = ProPrefs(this)
+            val ids = proPrefs.widgetIds.toMutableList()
+            if (!ids.contains(widgetId)) {
+                ids.add(widgetId)
+                proPrefs.widgetIds = ids
+            }
+            showToast(R.string.pro_widgets_added)
+        } else {
+            runCatching { host.deleteAppWidgetId(widgetId) }
+            showToast(R.string.pro_widgets_add_failed)
         }
     }
 }

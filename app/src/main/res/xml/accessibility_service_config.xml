@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
-    android:accessibilityEventTypes="typeViewClicked"
+    android:accessibilityEventTypes="typeViewClicked|typeWindowStateChanged|typeWindowContentChanged"
     android:accessibilityFeedbackType="feedbackVisual"
-    android:accessibilityFlags="flagDefault"
+    android:accessibilityFlags="flagDefault|flagReportViewIds"
     android:canRetrieveWindowContent="true"
     android:description="@string/accessibility_service_description"
-    android:notificationTimeout="10"
-    android:packageNames="app.olauncher.debug, app.olauncher"
+    android:notificationTimeout="100"
+    android:packageNames="app.olauncher.plus, app.olauncher.plus.debug, app.olauncher, app.olauncher.debug, com.google.android.youtube, app.revanced.android.youtube, com.instagram.android"
     android:settingsActivity="com.example.android.accessibility.ServiceSettingsActivity" />

@@ -76,6 +76,12 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".pro.InterruptActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:theme="@style/Theme.AppCompat.DayNight.NoActionBar" />
+
         <receiver
             android:name=".listener.DeviceAdmin"
             android:exported="false"

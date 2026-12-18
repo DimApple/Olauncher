@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Font overlays for the Pro "Custom font" setting. Applied over AppTheme in MainActivity. -->
+    <style name="ProFont" />
+    <style name="ProFont.Sans">
+        <item name="mainFontFamily">sans-serif</item>
+    </style>
+    <style name="ProFont.Serif">
+        <item name="mainFontFamily">serif</item>
+    </style>
+    <style name="ProFont.Mono">
+        <item name="mainFontFamily">monospace</item>
+    </style>
+    <style name="ProFont.Condensed">
+        <item name="mainFontFamily">sans-serif-condensed</item>
+    </style>
+    <style name="ProFont.Casual">
+        <item name="mainFontFamily">casual</item>
+    </style>
+    <style name="ProFont.Cursive">
+        <item name="mainFontFamily">cursive</item>
+    </style>
+    <style name="ProFont.Inter">
+        <item name="mainFontFamily">@font/inter</item>
+    </style>
+    <style name="ProFont.JetBrainsMono">
+        <item name="mainFontFamily">@font/jetbrains_mono</item>
+    </style>
+    <style name="ProFont.Lora">
+        <item name="mainFontFamily">@font/lora</item>
+    </style>
+</resources>

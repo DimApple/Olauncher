@@ -46,11 +46,19 @@ import app.olauncher.helper.OlDialog
 import app.olauncher.helper.showPopupMenu
 import app.olauncher.helper.showStatusBar
 import app.olauncher.helper.showToast
+import androidx.lifecycle.lifecycleScope
 import app.olauncher.listener.DeviceAdmin
+import app.olauncher.pro.FontOption
+import app.olauncher.pro.ProFonts
+import app.olauncher.pro.ProIcons
+import app.olauncher.pro.ProPrefs
+import app.olauncher.pro.ProSettingsDialogs
+import app.olauncher.pro.showFolderManagerDialog
 
 class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListener {
 
     private lateinit var prefs: Prefs
+    private lateinit var proPrefs: ProPrefs
     private lateinit var viewModel: MainViewModel
     private lateinit var deviceManager: DevicePolicyManager
     private lateinit var componentName: ComponentName
@@ -68,6 +76,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         prefs = Prefs(requireContext())
+        proPrefs = ProPrefs(requireContext())
         viewModel = activity?.run {
             ViewModelProvider(this)[MainViewModel::class.java]
         } ?: throw Exception("Invalid Activity")
@@ -93,6 +102,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         populateDateTime()
         populateSwipeApps()
         populateActionHints()
+        populateProSettings()
         initClickListeners()
         initObservers()
 
@@ -100,10 +110,42 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             binding.footer.text = getText(R.string.new_app_minimal_todo_lists)
     }
 
+    override fun onResume() {
+        super.onResume()
+        populateLockSettings()
+        populateProSettings()
+    }
+
     override fun onClick(view: View) {
         when (view.id) {
             R.id.olauncherHiddenApps -> showHiddenApps()
-            R.id.moreFeatures -> viewModel.showDialog.postValue(Constants.Dialog.PRO_MESSAGE)
+            R.id.moreFeatures -> binding.scrollView.post {
+                binding.scrollView.smoothScrollTo(0, binding.proFeaturesCard.top)
+            }
+            R.id.proInterrupt -> {
+                val apps = viewModel.appList.value.orEmpty().filterIsInstance<app.olauncher.data.AppModel.App>()
+                ProSettingsDialogs.showInterruptDialog(requireContext(), apps) { populateProSettings() }
+            }
+            R.id.proNotes -> findNavController().navigate(R.id.action_settingsFragment_to_notesFragment)
+            R.id.proWeather -> ProSettingsDialogs.showWeatherDialog(requireContext(), viewLifecycleOwner.lifecycleScope) {
+                populateProSettings()
+                viewModel.refreshHome(false)
+            }
+            R.id.proWidgets -> findNavController().navigate(R.id.action_settingsFragment_to_widgetsFragment)
+            R.id.proFolders -> {
+                val apps = viewModel.appList.value.orEmpty().filterIsInstance<app.olauncher.data.AppModel.App>()
+                showFolderManagerDialog(requireContext(), prefs, apps) {
+                    populateProSettings()
+                    viewModel.refreshHome(true)
+                }
+            }
+            R.id.proFont -> showProFontMenu(view)
+            R.id.proIcons -> showProIconsMenu(view)
+            R.id.proBlockShorts -> toggleBlockShortVideos()
+            R.id.proGestures -> {
+                val apps = viewModel.appList.value.orEmpty().filterIsInstance<app.olauncher.data.AppModel.App>()
+                ProSettingsDialogs.showGesturesDialog(requireContext(), apps) { populateProSettings() }
+            }
             R.id.screenTimeOnOff -> viewModel.showDialog.postValue(Constants.Dialog.DIGITAL_WELLBEING)
             R.id.appInfo -> openAppInfo(requireContext(), Process.myUserHandle(), BuildConfig.APPLICATION_ID)
             R.id.setLauncher -> viewModel.resetLauncherLiveData.call()
@@ -191,6 +233,15 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         binding.appThemeText.setOnClickListener(this)
         binding.textSizeValue.setOnClickListener(this)
         binding.boldFont.setOnClickListener(this)
+        binding.proInterrupt.setOnClickListener(this)
+        binding.proNotes.setOnClickListener(this)
+        binding.proWeather.setOnClickListener(this)
+        binding.proWidgets.setOnClickListener(this)
+        binding.proFolders.setOnClickListener(this)
+        binding.proFont.setOnClickListener(this)
+        binding.proIcons.setOnClickListener(this)
+        binding.proBlockShorts.setOnClickListener(this)
+        binding.proGestures.setOnClickListener(this)
 
         binding.share.setOnClickListener(this)
         binding.rate.setOnClickListener(this)
@@ -302,14 +353,20 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
 
     // Play policy: prominent disclosure and an explicit Accept before sending the user to
     // accessibility settings. Not now, the close icon, back or tapping outside never count as consent.
-    private fun showAccessibilityDialog() {
+    private fun showAccessibilityDialog(
+        message: Int = R.string.accessibility_disclosure,
+        onAccepted: () -> Unit = {},
+    ) {
         showDialog(
             requireContext().createDialog(
                 title = R.string.accessibility_permission,
                 action = R.string.accept,
-                message = R.string.accessibility_disclosure,
+                message = message,
                 neutral = R.string.not_now,
-                onAction = { openAccessibilityService() },
+                onAction = {
+                    onAccepted()
+                    openAccessibilityService()
+                },
             ) { container ->
                 DialogNotWorkingBinding.inflate(layoutInflater, container, false).root.apply {
                     setOnClickListener { requireContext().openUrl(Constants.URL_DOUBLE_TAP) }
@@ -697,10 +754,100 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
     }
 
     private fun populateProMessage() {
-        if (prefs.proMessageShown.not() && prefs.userState == Constants.UserState.SHARE) {
-            prefs.proMessageShown = true
-            viewModel.showDialog.postValue(Constants.Dialog.PRO_MESSAGE)
+        // Pro features are built into this fork; skip the upstream upsell dialog.
+    }
+
+    private fun populateProSettings() {
+        if (_binding == null) return
+        binding.proInterrupt.text = if (proPrefs.interruptEnabled) {
+            getString(R.string.pro_interrupt_summary_count, proPrefs.interruptApps.size)
+        } else {
+            getString(R.string.off)
         }
+        val openTasks = proPrefs.tasks.count { !it.done }
+        binding.proNotes.text = if (openTasks > 0) {
+            getString(R.string.pro_notes_summary_count, openTasks)
+        } else {
+            getString(R.string.pro_open)
+        }
+        binding.proWeather.text = if (proPrefs.weatherEnabled) {
+            proPrefs.weatherCity.ifBlank { getString(R.string.on) }.substringBefore(",")
+        } else {
+            getString(R.string.off)
+        }
+        val widgetCount = proPrefs.widgetIds.size
+        binding.proWidgets.text = if (widgetCount > 0) {
+            getString(R.string.pro_widgets_summary_count, widgetCount)
+        } else {
+            getString(R.string.pro_open)
+        }
+        val folderCount = proPrefs.folders.size
+        binding.proFolders.text = if (folderCount > 0) {
+            getString(R.string.pro_folders_summary_count, folderCount)
+        } else {
+            getString(R.string.pro_manage)
+        }
+        binding.proFont.text = ProFonts.option(requireContext()).label
+        binding.proIcons.text = when (proPrefs.iconMode) {
+            ProPrefs.ICONS_MONO -> getString(R.string.pro_icons_mono)
+            ProPrefs.ICONS_COLOR -> getString(R.string.pro_icons_color)
+            else -> getString(R.string.pro_icons_off)
+        }
+        binding.proBlockShorts.text = getString(
+            if (proPrefs.blockShortVideos && isAccessServiceEnabled(requireContext())) R.string.on
+            else R.string.off
+        )
+        val customGestures = proPrefs.customGestureCount()
+        binding.proGestures.text = if (customGestures > 0) {
+            getString(R.string.pro_gestures_custom_count, customGestures)
+        } else {
+            getString(R.string.pro_manage)
+        }
+    }
+
+    private fun showProFontMenu(anchor: View) {
+        val options = FontOption.entries
+        anchor.showPopupMenu(
+            configure = { menu ->
+                options.forEachIndexed { idx, opt -> menu.add(Menu.NONE, idx, idx, opt.label) }
+            }
+        ) { item ->
+            val selected = options.getOrNull(item.itemId) ?: return@showPopupMenu
+            if (proPrefs.fontFamily != selected.name) {
+                proPrefs.fontFamily = selected.name
+                requireActivity().recreate()
+            }
+        }
+    }
+
+    private fun showProIconsMenu(anchor: View) {
+        anchor.showPopupMenu(
+            configure = { menu ->
+                menu.add(Menu.NONE, ProPrefs.ICONS_OFF, 0, R.string.pro_icons_off)
+                menu.add(Menu.NONE, ProPrefs.ICONS_MONO, 1, R.string.pro_icons_mono)
+                menu.add(Menu.NONE, ProPrefs.ICONS_COLOR, 2, R.string.pro_icons_color)
+            }
+        ) { item ->
+            proPrefs.iconMode = item.itemId
+            ProIcons.clearCache()
+            populateProSettings()
+            viewModel.refreshHome(false)
+        }
+    }
+
+    private fun toggleBlockShortVideos() {
+        if (!proPrefs.blockShortVideos && !isAccessServiceEnabled(requireContext())) {
+            showAccessibilityDialog(
+                message = R.string.pro_block_shorts_disclosure,
+                onAccepted = {
+                    proPrefs.blockShortVideos = true
+                    populateProSettings()
+                }
+            )
+            return
+        }
+        proPrefs.blockShortVideos = !proPrefs.blockShortVideos
+        populateProSettings()
     }
 
     override fun onDestroyView() {

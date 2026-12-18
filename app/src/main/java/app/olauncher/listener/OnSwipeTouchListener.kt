@@ -22,13 +22,49 @@ Source: https://www.tutorialspoint.com/how-to-handle-swipe-gestures-in-kotlin
 
 internal open class OnSwipeTouchListener(c: Context?) : OnTouchListener {
     private var longPressOn = false
+    private var twoFingerActive = false
+    private var twoFingerHandled = false
+    private var twoFingerStartY = 0f
 
     //    private var doubleTapOn = false
     private val gestureDetector: GestureDetector
 
     override fun onTouch(view: View, motionEvent: MotionEvent): Boolean {
-        if (motionEvent.action == MotionEvent.ACTION_UP)
-            longPressOn = false
+        when (motionEvent.actionMasked) {
+            MotionEvent.ACTION_POINTER_DOWN -> {
+                if (motionEvent.pointerCount == 2) {
+                    longPressOn = false
+                    twoFingerActive = true
+                    twoFingerHandled = false
+                    twoFingerStartY = (motionEvent.getY(0) + motionEvent.getY(1)) / 2f
+                    return true
+                }
+            }
+
+            MotionEvent.ACTION_MOVE -> {
+                if (twoFingerActive && motionEvent.pointerCount >= 2) {
+                    if (!twoFingerHandled) {
+                        val currentY = (motionEvent.getY(0) + motionEvent.getY(1)) / 2f
+                        val dy = currentY - twoFingerStartY
+                        if (abs(dy) > TWO_FINGER_THRESHOLD) {
+                            twoFingerHandled = true
+                            if (dy < 0) onTwoFingerSwipeUp() else onTwoFingerSwipeDown()
+                        }
+                    }
+                    return true
+                }
+            }
+
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                longPressOn = false
+                if (twoFingerActive) {
+                    twoFingerActive = false
+                    twoFingerHandled = false
+                    return true
+                }
+            }
+        }
+        if (twoFingerActive) return true
         return gestureDetector.onTouchEvent(motionEvent)
     }
 
@@ -41,22 +77,11 @@ internal open class OnSwipeTouchListener(c: Context?) : OnTouchListener {
         }
 
         override fun onSingleTapUp(e: MotionEvent): Boolean {
-//            if (doubleTapOn) {
-//                doubleTapOn = false
-//                onTripleClick()
-//            }
             onClick()
             return super.onSingleTapUp(e)
         }
 
         override fun onDoubleTap(e: MotionEvent): Boolean {
-//            doubleTapOn = true
-//            Timer().schedule(Constants.TRIPLE_TAP_DELAY_MS) {
-//                if (doubleTapOn) {
-//                    doubleTapOn = false
-//                    onDoubleClick()
-//                }
-//            }
             onDoubleClick()
             return super.onDoubleTap(e)
         }
@@ -102,6 +127,8 @@ internal open class OnSwipeTouchListener(c: Context?) : OnTouchListener {
     open fun onSwipeLeft() {}
     open fun onSwipeUp() {}
     open fun onSwipeDown() {}
+    open fun onTwoFingerSwipeUp() {}
+    open fun onTwoFingerSwipeDown() {}
     open fun onLongClick() {}
     open fun onDoubleClick() {}
     open fun onTripleClick() {}
@@ -109,5 +136,9 @@ internal open class OnSwipeTouchListener(c: Context?) : OnTouchListener {
 
     init {
         gestureDetector = GestureDetector(c, GestureListener())
+    }
+
+    companion object {
+        private const val TWO_FINGER_THRESHOLD = 120f
     }
 }

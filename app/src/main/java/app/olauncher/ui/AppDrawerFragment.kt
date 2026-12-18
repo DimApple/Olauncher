@@ -87,8 +87,13 @@ class AppDrawerFragment : BaseFragment() {
         try {
             searchTextView = binding.search.findViewById(R.id.search_src_text)
             searchTextView?.gravity = prefs.appLabelAlignment
+            searchTextView?.let { app.olauncher.pro.ProFonts.apply(requireContext(), it) }
         } catch (e: Exception) {
             e.printStackTrace()
+        }
+        val pickingHomeSlot = flag in Constants.FLAG_SET_HOME_APP_1..Constants.FLAG_SET_HOME_APP_8
+        if (pickingHomeSlot && app.olauncher.pro.ProPrefs(requireContext()).folders.isNotEmpty()) {
+            binding.appPickFolder.visibility = View.VISIBLE
         }
     }
 
@@ -327,6 +332,22 @@ class AppDrawerFragment : BaseFragment() {
                 Constants.FLAG_SET_HOME_APP_8 -> prefs.appName8 = name
             }
             closeDrawer()
+        }
+        binding.appPickFolder.setOnClickListener { anchor ->
+            val folders = app.olauncher.pro.ProPrefs(requireContext()).folders
+            if (folders.isEmpty()) return@setOnClickListener
+            val popup = androidx.appcompat.widget.PopupMenu(requireContext(), anchor)
+            folders.forEachIndexed { idx, folder ->
+                popup.menu.add(0, idx, idx, folder.name)
+            }
+            popup.setOnMenuItemClickListener { item ->
+                val folder = folders.getOrNull(item.itemId) ?: return@setOnMenuItemClickListener false
+                app.olauncher.pro.assignFolderToHomeSlot(prefs, flag, folder)
+                viewModel.refreshHome(true)
+                closeDrawer()
+                true
+            }
+            popup.show()
         }
     }
 
